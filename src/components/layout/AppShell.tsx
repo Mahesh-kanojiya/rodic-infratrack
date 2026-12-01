@@ -19,7 +19,6 @@ import {
   Menu,
   RefreshCw,
   Route,
-  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
@@ -34,88 +33,108 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   roles: RoleType[];
+  group: "OPERATIONS" | "MONITORING" | "ADMIN";
 }
 
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/dashboard",
-    label: "Dashboard",
+    label: "Overview",
     icon: LayoutDashboard,
     roles: ["ADMIN", "CONTRACTOR", "ENGINEER", "PROJECT_MANAGER"],
+    group: "OPERATIONS",
   },
   {
     href: "/rfis",
     label: "RFI Register",
     icon: FileText,
     roles: ["ADMIN", "CONTRACTOR", "ENGINEER", "PROJECT_MANAGER"],
+    group: "OPERATIONS",
   },
   {
     href: "/rfis/new",
-    label: "Create RFI",
+    label: "New RFI",
     icon: FilePlus2,
     roles: ["ADMIN", "CONTRACTOR"],
+    group: "OPERATIONS",
   },
   {
     href: "/inspections",
     label: "Inspections",
     icon: ClipboardCheck,
     roles: ["ADMIN", "ENGINEER"],
+    group: "OPERATIONS",
   },
   {
     href: "/partial-approval",
     label: "Partial Approval",
     icon: GitBranch,
     roles: ["ADMIN", "ENGINEER"],
+    group: "OPERATIONS",
   },
   {
     href: "/strip-view",
     label: "Chainage Strip",
     icon: Layers,
     roles: ["ADMIN", "CONTRACTOR", "ENGINEER", "PROJECT_MANAGER"],
+    group: "MONITORING",
   },
   {
     href: "/analytics",
-    label: "Progress Analytics",
+    label: "Progress & S-Curve",
     icon: BarChart3,
     roles: ["ADMIN", "CONTRACTOR", "ENGINEER", "PROJECT_MANAGER"],
+    group: "MONITORING",
   },
   {
     href: "/planning",
     label: "Monthly Planning",
     icon: CalendarRange,
     roles: ["ADMIN", "PROJECT_MANAGER"],
+    group: "MONITORING",
   },
   {
     href: "/stuck-stretches",
-    label: "Stuck Stretches",
+    label: "Delay & Stuck Monitor",
     icon: AlertTriangle,
     roles: ["ADMIN", "CONTRACTOR", "ENGINEER", "PROJECT_MANAGER"],
+    group: "MONITORING",
   },
   {
     href: "/packages",
     label: "Packages & Layers",
     icon: Route,
     roles: ["ADMIN", "CONTRACTOR", "ENGINEER", "PROJECT_MANAGER"],
+    group: "ADMIN",
   },
   {
     href: "/notifications",
-    label: "Notifications",
+    label: "Inbox & Alerts",
     icon: Bell,
     roles: ["ADMIN", "CONTRACTOR", "ENGINEER", "PROJECT_MANAGER"],
+    group: "ADMIN",
   },
   {
     href: "/audit-logs",
-    label: "Audit Logs",
+    label: "Audit Ledger",
     icon: History,
     roles: ["ADMIN"],
+    group: "ADMIN",
   },
   {
     href: "/users",
-    label: "User Management",
+    label: "User Directory",
     icon: Users,
     roles: ["ADMIN"],
+    group: "ADMIN",
   },
 ];
+
+const GROUP_LABELS: Record<NavItem["group"], string> = {
+  OPERATIONS: "Field Operations",
+  MONITORING: "Monitoring & Analytics",
+  ADMIN: "Corridor Governance",
+};
 
 export function AppShell({
   title,
@@ -152,13 +171,14 @@ export function AppShell({
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <LoadingState label="Authenticating Rodic InfraTrack session..." />
+      <div className="flex min-h-screen items-center justify-center bg-[#f1f3f6]">
+        <LoadingState label="Verifying Rodic InfraTrack session..." />
       </div>
     );
   }
 
   const visibleNav = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+  const groups: NavItem["group"][] = ["OPERATIONS", "MONITORING", "ADMIN"];
 
   async function handleDemoReset() {
     setResetting(true);
@@ -169,8 +189,8 @@ export function AppShell({
         throw new Error(data.error?.message ?? "Failed to reset demo dataset");
       }
       toast({
-        title: "Demo Dataset Reset",
-        description: "Rodic panel test dataset restored cleanly.",
+        title: "Demo Dataset Restored",
+        description: "Rodic panel baseline data reset successfully.",
         variant: "success",
       });
       setResetModalOpen(false);
@@ -188,79 +208,104 @@ export function AppShell({
   }
 
   const SidebarContent = (
-    <div className="flex h-full flex-col bg-navy-900 text-slate-200">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+    <div className="flex h-full flex-col border-r border-slate-800 bg-[#111827] text-slate-300">
+      {/* Brand Strip */}
+      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3.5">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow">
-            <ShieldCheck className="h-5 w-5" />
+          <div className="flex h-8 w-8 items-center justify-center rounded border border-amber-400/40 bg-[#1c2536] font-display text-xs font-bold tracking-tight text-amber-400">
+            RI
           </div>
           <div>
-            <p className="text-sm font-bold tracking-tight text-white">Rodic InfraTrack</p>
-            <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-              Highway RFI & Progress
+            <p className="font-display text-[13px] font-bold tracking-tight text-white">
+              RODIC INFRATRACK
+            </p>
+            <p className="font-mono text-[9.5px] uppercase tracking-widest text-slate-400">
+              NH Corridor QA / RFI
             </p>
           </div>
         </Link>
         <button
           onClick={() => setMobileOpen(false)}
-          className="rounded p-1 text-slate-400 hover:bg-white/10 lg:hidden"
+          className="rounded p-1 text-slate-400 hover:bg-slate-800 lg:hidden"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {visibleNav.map((item) => {
-          const active =
-            pathname === item.href ||
-            (item.href !== "/dashboard" &&
-              item.href !== "/rfis" &&
-              pathname.startsWith(item.href)) ||
-            (item.href === "/rfis" &&
-              pathname.startsWith("/rfis/") &&
-              pathname !== "/rfis/new" &&
-              !pathname.endsWith("/partial-approval"));
-          const Icon = item.icon;
+      {/* Grouped Navigation */}
+      <nav className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3.5">
+        {groups.map((grp) => {
+          const items = visibleNav.filter((i) => i.group === grp);
+          if (items.length === 0) return null;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className={cn(
-                "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                active
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "text-slate-300 hover:bg-navy-800 hover:text-white"
-              )}
-            >
-              <span className="flex items-center gap-3">
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </span>
-              {item.href === "/notifications" && unreadCount > 0 && (
-                <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {unreadCount}
-                </span>
-              )}
-            </Link>
+            <div key={grp}>
+              <p className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                {GROUP_LABELS[grp]}
+              </p>
+              <div className="space-y-0.5">
+                {items.map((item) => {
+                  const active =
+                    pathname === item.href ||
+                    (item.href !== "/dashboard" &&
+                      item.href !== "/rfis" &&
+                      pathname.startsWith(item.href)) ||
+                    (item.href === "/rfis" &&
+                      pathname.startsWith("/rfis/") &&
+                      pathname !== "/rfis/new" &&
+                      !pathname.endsWith("/partial-approval"));
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={cn(
+                        "flex items-center justify-between rounded-sm border-l-2 px-2.5 py-2 text-[13px] font-medium transition-colors",
+                        active
+                          ? "border-amber-400 bg-white/[0.07] text-white"
+                          : "border-transparent text-slate-300 hover:bg-white/[0.04] hover:text-white"
+                      )}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon
+                          className={cn(
+                            "h-4 w-4 shrink-0",
+                            active ? "text-amber-400" : "text-slate-400"
+                          )}
+                        />
+                        {item.label}
+                      </span>
+                      {item.href === "/notifications" && unreadCount > 0 && (
+                        <span className="rounded bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                          {unreadCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
       </nav>
 
-      <div className="border-t border-white/10 p-4">
-        <div className="mb-3 rounded-lg bg-navy-800/80 p-3">
-          <p className="truncate text-xs font-semibold text-white">{user.name}</p>
-          <p className="truncate text-[11px] text-slate-400">{user.email}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <RoleBadge role={user.role} />
+      {/* Compact User Profile Footer */}
+      <div className="border-t border-slate-800 bg-[#0d131f] p-3">
+        <div className="mb-2.5 space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+            <RoleBadge role={user.role} dark />
           </div>
+          <p className="truncate font-mono text-[11px] text-slate-400">{user.email}</p>
           {user.companyName && (
-            <p className="mt-1.5 truncate text-[11px] text-blue-300">{user.companyName}</p>
+            <p className="truncate text-[11px] font-medium text-amber-300/90">
+              {user.companyName}
+            </p>
           )}
         </div>
         <button
           onClick={logout}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+          className="flex w-full items-center justify-center gap-1.5 rounded border border-slate-700 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
         >
           <LogOut className="h-3.5 w-3.5" />
           Sign Out
@@ -270,14 +315,12 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:block">{SidebarContent}</aside>
+    <div className="flex min-h-screen bg-[#f1f3f6]">
+      <aside className="hidden w-60 shrink-0 lg:block">{SidebarContent}</aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-64 shrink-0">{SidebarContent}</div>
+          <div className="w-60 shrink-0">{SidebarContent}</div>
           <div
             className="flex-1 bg-slate-950/60"
             onClick={() => setMobileOpen(false)}
@@ -285,61 +328,66 @@ export function AppShell({
         </div>
       )}
 
-      {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => setMobileOpen(true)}
-              className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold text-slate-900">{title}</h1>
-              {subtitle && (
-                <p className="truncate text-xs text-slate-500">{subtitle}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            {actions}
-            {user.role === "ADMIN" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setResetModalOpen(true)}
-                title="Restore clean Rodic Panel Demo Dataset"
+        <header className="sticky top-0 z-30 border-b border-slate-300/90 bg-white">
+          <div className="flex items-center justify-between px-4 py-2.5 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                onClick={() => setMobileOpen(true)}
+                className="rounded border border-slate-300 p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden"
+                aria-label="Open menu"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Reset Demo</span>
-              </Button>
-            )}
-            <Link
-              href="/notifications"
-              className="relative rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
-              title="Notifications"
-            >
-              <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-                  {unreadCount}
-                </span>
+                <Menu className="h-4 w-4" />
+              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="truncate font-display text-[17px] font-bold tracking-tight text-slate-900">
+                    {title}
+                  </h1>
+                </div>
+                {subtitle && (
+                  <p className="truncate text-xs text-slate-500">{subtitle}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {actions}
+              {user.role === "ADMIN" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setResetModalOpen(true)}
+                  title="Restore clean Rodic Panel Demo Dataset"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Reset Demo</span>
+                </Button>
               )}
-            </Link>
+              <Link
+                href="/notifications"
+                className="relative flex h-8 w-8 items-center justify-center rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                title="Notifications"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded bg-red-600 px-1 font-mono text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </Link>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-5">{children}</main>
       </div>
 
       <Modal
         open={resetModalOpen}
         onClose={() => setResetModalOpen(false)}
         title="Reset Demo Dataset?"
-        description="This will restore the default packages (PKG-1, PKG-2, PKG-3), demo users, and the exact Rodic Panel Test Scenario (GSB approved 10+000..10+500 & 10+700..11+000; WMM 0.0 km)."
+        description="Restores PKG-1, PKG-2, PKG-3, demo accounts, and the Rodic Panel Test baseline (GSB approved 10+000..10+500 & 10+700..11+000; WMM 0.000 km)."
       >
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => setResetModalOpen(false)}>

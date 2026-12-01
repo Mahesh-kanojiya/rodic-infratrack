@@ -241,7 +241,7 @@ export default function ProgressAnalyticsPage() {
               </CardHeader>
               <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {allPackagesProgress.map((pkg) => (
-                  <div key={pkg.packageId} className="rounded-xl border border-slate-200 p-4">
+                  <div key={pkg.packageId} className="rounded border border-slate-300/80 bg-slate-50/40 p-3.5">
                     <div className="flex items-center justify-between">
                       <p className="font-bold text-slate-900">{pkg.packageCode}</p>
                       <span className="text-sm font-bold text-blue-700">

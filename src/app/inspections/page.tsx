@@ -141,15 +141,15 @@ export default function InspectionWorkspacePage() {
       subtitle="Schedule field checks, record inspections, and execute concurrency-locked approvals"
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap border-b border-slate-300">
           {(["SUBMITTED", "SCHEDULED", "INSPECTED"] as const).map((statusKey) => (
             <button
               key={statusKey}
               onClick={() => setTab(statusKey)}
-              className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${
+              className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition ${
                 tab === statusKey
-                  ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  ? "border-blue-700 text-blue-800 bg-white"
+                  : "border-transparent text-slate-600 hover:text-slate-900"
               }`}
             >
               <span>
@@ -160,10 +160,10 @@ export default function InspectionWorkspacePage() {
                     : "Ready for Decision"}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
                   tab === statusKey
-                    ? "bg-white/20 text-white"
-                    : "bg-slate-100 text-slate-700"
+                    ? "bg-blue-50 text-blue-800 border border-blue-200"
+                    : "bg-slate-200/70 text-slate-700"
                 }`}
               >
                 {counts[statusKey]}

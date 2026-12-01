@@ -9,12 +9,35 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: [
+          '"IBM Plex Sans"',
+          '"Segoe UI Variable"',
+          '"Segoe UI"',
+          "system-ui",
+          "-apple-system",
+          "sans-serif",
+        ],
+        display: [
+          '"Space Grotesk"',
+          '"IBM Plex Sans"',
+          '"Segoe UI"',
+          "sans-serif",
+        ],
+        mono: [
+          '"JetBrains Mono"',
+          '"Cascadia Mono"',
+          "Consolas",
+          "ui-monospace",
+          "monospace",
+        ],
+      },
       colors: {
         navy: {
-          950: "#070f1e",
-          900: "#0b1629",
-          800: "#112240",
-          700: "#1a3158",
+          950: "#0b111d",
+          900: "#111827",
+          800: "#1c2536",
+          700: "#28344a",
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -48,8 +71,8 @@ const config: Config = {
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 1px)",
+        sm: "calc(var(--radius) - 2px)",
       },
     },
   },

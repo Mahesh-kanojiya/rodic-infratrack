@@ -141,7 +141,7 @@ export default function RFIListPage() {
               <option value="REJECTED">Rejected</option>
             </Select>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700">
+            <label className="flex cursor-pointer items-center gap-2 rounded border border-slate-300 bg-white px-2.5 text-[13px] text-slate-700">
               <input
                 type="checkbox"
                 checked={atRiskOnly}
@@ -165,17 +165,17 @@ export default function RFIListPage() {
           <Card>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+                <thead className="border-b border-slate-200 bg-slate-100/80 font-mono text-[10.5px] uppercase tracking-wider text-slate-600">
                   <tr>
-                    <th className="px-4 py-3">RFI Number</th>
-                    <th className="px-4 py-3">Package</th>
-                    <th className="px-4 py-3">Layer</th>
-                    <th className="px-4 py-3">Chainage Range</th>
-                    <th className="px-4 py-3">Length</th>
-                    <th className="px-4 py-3">Contractor</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Submitted</th>
-                    <th className="px-4 py-3 text-right">Action</th>
+                    <th className="px-4 py-2.5">RFI Number</th>
+                    <th className="px-4 py-2.5">Package</th>
+                    <th className="px-4 py-2.5">Layer</th>
+                    <th className="px-4 py-2.5">Chainage Range</th>
+                    <th className="px-4 py-2.5">Length</th>
+                    <th className="px-4 py-2.5">Contractor</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5">Submitted</th>
+                    <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

@@ -11,18 +11,18 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", loading, disabled, children, ...props }, ref) => {
     const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
-      primary: "bg-blue-600 text-white hover:bg-blue-700 shadow-sm",
-      secondary: "bg-slate-100 text-slate-900 hover:bg-slate-200",
-      outline: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
-      danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
-      success: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
-      ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+      primary: "bg-[#1d4ed8] text-white hover:bg-[#1e40af] border border-[#1e40af]/30",
+      secondary: "bg-slate-200/80 text-slate-900 hover:bg-slate-200 border border-slate-300",
+      outline: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 hover:border-slate-400",
+      danger: "bg-[#dc2626] text-white hover:bg-[#b91c1c] border border-[#b91c1c]/30",
+      success: "bg-[#059669] text-white hover:bg-[#047857] border border-[#047857]/30",
+      ghost: "text-slate-700 hover:bg-slate-200/60 hover:text-slate-950",
     };
 
     const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
-      sm: "h-8 px-3 text-xs",
-      md: "h-9 px-4 text-sm",
-      lg: "h-10 px-5 text-sm",
+      sm: "h-8 px-2.5 text-xs",
+      md: "h-9 px-3.5 text-[13px]",
+      lg: "h-10 px-4 text-sm",
     };
 
     return (
@@ -30,14 +30,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-50",
+          "inline-flex items-center justify-center gap-1.5 rounded font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50",
           variants[variant],
           sizes[size],
           className
         )}
         {...props}
       >
-        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+        {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
         {children}
       </button>
     );
@@ -48,18 +48,28 @@ Button.displayName = "Button";
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-xl border border-slate-200 bg-white shadow-sm", className)}
+      className={cn("rounded-md border border-slate-300/85 bg-white", className)}
       {...props}
     />
   );
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("border-b border-slate-100 px-5 py-4", className)} {...props} />;
+  return (
+    <div
+      className={cn("border-b border-slate-200 bg-slate-50/60 px-4 py-3", className)}
+      {...props}
+    />
+  );
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("text-base font-semibold text-slate-900", className)} {...props} />;
+  return (
+    <h3
+      className={cn("font-display text-sm font-bold tracking-tight text-slate-900", className)}
+      {...props}
+    />
+  );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
@@ -67,7 +77,7 @@ export function CardDescription({ className, ...props }: React.HTMLAttributes<HT
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5", className)} {...props} />;
+  return <div className={cn("p-4", className)} {...props} />;
 }
 
 export const Input = React.forwardRef<
@@ -77,7 +87,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      "flex h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50",
+      "flex h-9 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 disabled:cursor-not-allowed disabled:bg-slate-100",
       className
     )}
     {...props}
@@ -92,7 +102,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      "flex h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50",
+      "flex h-9 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[13px] text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 disabled:cursor-not-allowed disabled:bg-slate-100",
       className
     )}
     {...props}
@@ -109,7 +119,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      "flex min-h-[80px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50",
+      "flex min-h-[76px] w-full rounded border border-slate-300 bg-white px-2.5 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 disabled:cursor-not-allowed disabled:bg-slate-100",
       className
     )}
     {...props}
@@ -120,7 +130,7 @@ Textarea.displayName = "Textarea";
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn("block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5", className)}
+      className={cn("mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-600", className)}
       {...props}
     />
   );
@@ -128,9 +138,9 @@ export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLab
 
 export function LoadingState({ label = "Loading data..." }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 py-14 text-slate-500">
-      <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-      <p className="text-sm">{label}</p>
+    <div className="flex flex-col items-center justify-center gap-2 py-12 text-slate-500">
+      <Loader2 className="h-5 w-5 animate-spin text-blue-700" />
+      <p className="text-xs font-medium tracking-wide">{label}</p>
     </div>
   );
 }
@@ -147,8 +157,8 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-6 py-12 text-center">
-      {icon && <div className="mb-3 rounded-full bg-slate-100 p-3 text-slate-500">{icon}</div>}
+    <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+      {icon && <div className="mb-2.5 rounded border border-slate-200 bg-slate-50 p-2.5 text-slate-500">{icon}</div>}
       <p className="text-sm font-semibold text-slate-900">{title}</p>
       <p className="mt-1 max-w-md text-xs text-slate-500">{description}</p>
       {action && <div className="mt-4">{action}</div>}
@@ -171,13 +181,18 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[1px]">
-      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-2xl">
-        <div className="border-b border-slate-100 px-5 py-4">
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-          {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-lg rounded-md border border-slate-300 bg-white shadow-xl">
+        <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
+          <h3 className="font-display text-sm font-bold text-slate-900">{title}</h3>
+          {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-4">{children}</div>
       </div>
     </div>
   );

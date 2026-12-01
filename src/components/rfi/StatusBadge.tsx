@@ -2,20 +2,27 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 const RFI_STATUS_STYLES: Record<string, string> = {
-  DRAFT: "bg-slate-100 text-slate-700 border-slate-200",
-  SUBMITTED: "bg-blue-50 text-blue-700 border-blue-200",
-  SCHEDULED: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  INSPECTED: "bg-cyan-50 text-cyan-700 border-cyan-200",
-  APPROVED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  PARTLY_APPROVED: "bg-teal-50 text-teal-700 border-teal-200",
-  REJECTED: "bg-red-50 text-red-700 border-red-200",
+  DRAFT: "bg-slate-100 text-slate-700 border-slate-300",
+  SUBMITTED: "bg-blue-50 text-blue-800 border-blue-300",
+  SCHEDULED: "bg-indigo-50 text-indigo-800 border-indigo-300",
+  INSPECTED: "bg-cyan-50 text-cyan-800 border-cyan-300",
+  APPROVED: "bg-emerald-50 text-emerald-800 border-emerald-300",
+  PARTLY_APPROVED: "bg-teal-50 text-teal-800 border-teal-300",
+  REJECTED: "bg-red-50 text-red-800 border-red-300",
 };
 
 const ROLE_STYLES: Record<string, string> = {
-  ADMIN: "bg-purple-50 text-purple-700 border-purple-200",
-  CONTRACTOR: "bg-blue-50 text-blue-700 border-blue-200",
-  ENGINEER: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  PROJECT_MANAGER: "bg-amber-50 text-amber-800 border-amber-200",
+  ADMIN: "bg-slate-800 text-slate-100 border-slate-700",
+  CONTRACTOR: "bg-blue-950/60 text-blue-200 border-blue-700/60",
+  ENGINEER: "bg-emerald-950/60 text-emerald-200 border-emerald-700/60",
+  PROJECT_MANAGER: "bg-amber-950/60 text-amber-200 border-amber-700/60",
+};
+
+const ROLE_LIGHT_STYLES: Record<string, string> = {
+  ADMIN: "bg-slate-100 text-slate-800 border-slate-300",
+  CONTRACTOR: "bg-blue-50 text-blue-800 border-blue-200",
+  ENGINEER: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  PROJECT_MANAGER: "bg-amber-50 text-amber-800 border-amber-300",
 };
 
 export function RFIStatusBadge({
@@ -26,17 +33,17 @@ export function RFIStatusBadge({
   isAtRisk?: boolean;
 }) {
   return (
-    <div className="inline-flex flex-wrap items-center gap-1.5">
+    <div className="inline-flex flex-wrap items-center gap-1">
       <span
         className={cn(
-          "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide",
-          RFI_STATUS_STYLES[status] ?? "bg-slate-100 text-slate-700 border-slate-200"
+          "inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
+          RFI_STATUS_STYLES[status] ?? "bg-slate-100 text-slate-700 border-slate-300"
         )}
       >
         {status.replace("_", " ")}
       </span>
       {isAtRisk && (
-        <span className="inline-flex items-center rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-700">
+        <span className="inline-flex items-center rounded border border-orange-400 bg-orange-50 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-orange-800">
           AT RISK
         </span>
       )}
@@ -44,12 +51,19 @@ export function RFIStatusBadge({
   );
 }
 
-export function RoleBadge({ role }: { role: string }) {
+export function RoleBadge({
+  role,
+  dark = false,
+}: {
+  role: string;
+  dark?: boolean;
+}) {
+  const palette = dark ? ROLE_STYLES : ROLE_LIGHT_STYLES;
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold",
-        ROLE_STYLES[role] ?? "bg-slate-100 text-slate-700 border-slate-200"
+        "inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
+        palette[role] ?? "bg-slate-100 text-slate-700 border-slate-300"
       )}
     >
       {role.replace("_", " ")}

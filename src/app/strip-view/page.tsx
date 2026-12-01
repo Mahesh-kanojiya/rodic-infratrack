@@ -82,11 +82,11 @@ interface StripResponse {
 }
 
 const STATUS_BG: Record<StripStatus, string> = {
-  APPROVED: "bg-emerald-500 hover:bg-emerald-600",
-  UNDER_INSPECTION: "bg-blue-500 hover:bg-blue-600",
-  REJECTED: "bg-red-500 hover:bg-red-600",
-  AT_RISK: "bg-orange-500 hover:bg-orange-600",
-  NOT_STARTED: "bg-slate-200 hover:bg-slate-300",
+  APPROVED: "bg-[#059669] hover:bg-[#047857]",
+  UNDER_INSPECTION: "bg-[#2563eb] hover:bg-[#1d4ed8]",
+  REJECTED: "bg-[#dc2626] hover:bg-[#b91c1c]",
+  AT_RISK: "bg-[#ea580c] hover:bg-[#c2410c]",
+  NOT_STARTED: "bg-[#e2e8f0] hover:bg-[#cbd5e1]",
 };
 
 const STATUS_LABEL: Record<StripStatus, string> = {
@@ -152,13 +152,13 @@ export default function ChainageStripViewPage() {
 
   return (
     <AppShell
-      title="Interactive Chainage Strip View"
-      subtitle="Database-generated proportional corridor map across all 6 construction layers"
+      title="Linear Chainage Strip Chart"
+      subtitle="Proportional corridor pavement matrix derived live from PostgreSQL segment records"
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         <Card>
-          <CardContent className="flex flex-col justify-between gap-4 p-4 md:flex-row md:items-center">
-            <div className="flex flex-wrap items-center gap-3">
+          <CardContent className="flex flex-col justify-between gap-4 p-3.5 md:flex-row md:items-center">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="w-64">
                 <Select value={packageId} onChange={(e) => setPackageId(e.target.value)}>
                   {packages.map((p) => (
@@ -169,10 +169,10 @@ export default function ChainageStripViewPage() {
                 </Select>
               </div>
               {strip && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <Button variant="outline" size="sm" onClick={zoomToPanelFocus}>
                     <ZoomIn className="h-3.5 w-3.5" />
-                    Focus 9+500–11+500
+                    Zoom 9+500–11+500
                   </Button>
                   <Button
                     variant="outline"
@@ -182,17 +182,16 @@ export default function ChainageStripViewPage() {
                     }
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
-                    Full Package
+                    Full Corridor
                   </Button>
                 </div>
               )}
             </div>
 
-            {/* Status Legend */}
             <div className="flex flex-wrap items-center gap-3 text-xs">
               {(Object.keys(STATUS_LABEL) as StripStatus[]).map((st) => (
                 <div key={st} className="flex items-center gap-1.5">
-                  <span className={`h-3 w-3 rounded-sm ${STATUS_BG[st].split(" ")[0]}`} />
+                  <span className={`h-3 w-3 rounded-sm border border-black/15 ${STATUS_BG[st].split(" ")[0]}`} />
                   <span className="font-medium text-slate-700">{STATUS_LABEL[st]}</span>
                 </div>
               ))}
@@ -201,44 +200,49 @@ export default function ChainageStripViewPage() {
         </Card>
 
         {loading || !strip ? (
-          <LoadingState label="Rendering proportional layer strip from database segments..." />
+          <LoadingState label="Building linear chainage strip..." />
         ) : (
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
             <Card className={selectedSeg ? "xl:col-span-8" : "xl:col-span-12"}>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Layers className="h-4 w-4 text-blue-600" />
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Layers className="h-4 w-4 text-blue-700" />
                     {strip.package.code} — {strip.package.name}
-                  </span>
-                  <span className="font-mono text-xs text-slate-500">
-                    Viewing {formatChainageRangeClient(viewStart, viewEnd)}
-                  </span>
-                </CardTitle>
-                <CardDescription>
-                  Click any segment to inspect RFI numbers, dates, contractor, engineer, and approval/rejection details.
-                </CardDescription>
+                  </CardTitle>
+                  <CardDescription>
+                    Click any chainage block to inspect RFIs, contractor, engineer, and approval timestamps
+                  </CardDescription>
+                </div>
+                <span className="rounded border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-slate-700">
+                  Window: {formatChainageRangeClient(viewStart, viewEnd)}
+                </span>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Chainage Axis Ruler */}
-                <div className="ml-32 flex justify-between border-b border-slate-200 pb-1.5 font-mono text-[11px] font-semibold text-slate-500">
-                  {ticks.map((t, i) => (
-                    <span key={i}>{formatChainageClient(t)}</span>
-                  ))}
+              <CardContent className="space-y-3 p-5">
+                {/* CAD Ruler Header */}
+                <div className="ml-32 border-b border-slate-400 pb-1">
+                  <div className="flex justify-between font-mono text-[11px] font-semibold tabular-nums text-slate-700">
+                    {ticks.map((t, i) => (
+                      <div key={i} className="flex flex-col items-center">
+                        <span>{formatChainageClient(t)}</span>
+                        <span className="mt-0.5 h-1.5 w-px bg-slate-400" />
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
-                {/* 6 Layer Rows (render top-down or bottom-up: 6. BC down to 1. Embankment, or 1..6) */}
-                <div className="space-y-3">
+                {/* 6 Pavement Tracks */}
+                <div className="space-y-2.5">
                   {strip.layers.map((layer) => (
                     <div key={layer.layerId} className="flex items-center gap-3">
                       <div className="w-28 shrink-0 text-right">
                         <p className="text-xs font-bold text-slate-900">
                           {layer.orderIndex}. {layer.layerName}
                         </p>
-                        <p className="text-[10px] text-slate-400">{layer.layerCode}</p>
+                        <p className="font-mono text-[10px] text-slate-400">{layer.layerCode}</p>
                       </div>
 
-                      <div className="relative h-9 flex-1 overflow-hidden rounded-md border border-slate-300 bg-slate-100">
+                      <div className="relative h-8 flex-1 overflow-hidden rounded-sm border border-slate-300 bg-slate-100">
                         {layer.segments.map((seg) => {
                           const visStart = Math.max(viewStart, seg.startChainage);
                           const visEnd = Math.min(viewEnd, seg.endChainage);
@@ -260,7 +264,7 @@ export default function ChainageStripViewPage() {
                               }}
                               className={`absolute top-0 h-full border-r border-white/60 transition ${
                                 STATUS_BG[seg.status]
-                              } ${isSelected ? "ring-2 ring-slate-900 ring-inset z-10" : ""}`}
+                              } ${isSelected ? "z-10 ring-2 ring-inset ring-slate-950" : ""}`}
                             />
                           );
                         })}
@@ -271,31 +275,32 @@ export default function ChainageStripViewPage() {
               </CardContent>
             </Card>
 
-            {/* Detail Drawer Panel */}
             {selectedSeg && (
               <Card className="xl:col-span-4">
                 <CardHeader className="flex flex-row items-start justify-between">
                   <div>
-                    <CardTitle className="text-base">
+                    <CardTitle>
                       {selectedSeg.packageCode} — {selectedSeg.layerName}
                     </CardTitle>
-                    <CardDescription className="font-mono">
+                    <CardDescription className="font-mono tabular-nums">
                       {formatChainageRangeClient(selectedSeg.startChainage, selectedSeg.endChainage)} (
                       {formatLengthKm(selectedSeg.startChainage, selectedSeg.endChainage)})
                     </CardDescription>
                   </div>
                   <button
                     onClick={() => setSelectedSeg(null)}
-                    className="rounded p-1 text-slate-400 hover:bg-slate-100"
+                    className="rounded p-1 text-slate-400 hover:bg-slate-200"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </CardHeader>
                 <CardContent className="space-y-4 text-xs">
-                  <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3">
-                    <span className="font-semibold text-slate-600">Segment Status</span>
+                  <div className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 px-3 py-2">
+                    <span className="font-mono text-[11px] font-semibold uppercase text-slate-600">
+                      Segment Status
+                    </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white ${
+                      className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-white ${
                         STATUS_BG[selectedSeg.status].split(" ")[0]
                       } ${selectedSeg.status === "NOT_STARTED" ? "!text-slate-800" : ""}`}
                     >
@@ -305,15 +310,15 @@ export default function ChainageStripViewPage() {
 
                   {selectedSeg.relatedRfis.length === 0 ? (
                     <p className="text-slate-500">
-                      No RFIs have been raised for this chainage segment yet.
+                      No RFIs raised on this stretch yet.
                     </p>
                   ) : (
-                    <div className="space-y-3">
-                      <p className="font-bold uppercase tracking-wider text-slate-500">
-                        Related RFIs
+                    <div className="space-y-2.5">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Linked Inspection Requests
                       </p>
                       {selectedSeg.relatedRfis.map((rfi) => (
-                        <div key={rfi.id} className="space-y-1.5 rounded-lg border border-slate-200 p-3">
+                        <div key={rfi.id} className="space-y-1.5 rounded border border-slate-300/80 p-3">
                           <div className="flex items-center justify-between">
                             <Link
                               href={`/rfis/${rfi.id}`}
@@ -323,17 +328,21 @@ export default function ChainageStripViewPage() {
                             </Link>
                             <RFIStatusBadge status={rfi.status} isAtRisk={rfi.isAtRisk} />
                           </div>
-                          <p className="text-slate-600">Contractor: {rfi.contractor}</p>
-                          <p className="text-slate-600">Engineer: {rfi.engineer ?? "Unassigned"}</p>
-                          <p className="text-slate-500">Submitted: {formatDateTime(rfi.submittedAt)}</p>
-                          <p className="text-slate-500">Inspected: {formatDateTime(rfi.inspectedAt)}</p>
+                          <p className="text-slate-700">Contractor: {rfi.contractor}</p>
+                          <p className="text-slate-700">Engineer: {rfi.engineer ?? "Unassigned"}</p>
+                          <p className="font-mono text-[11px] text-slate-500">
+                            Submitted: {formatDateTime(rfi.submittedAt)}
+                          </p>
+                          <p className="font-mono text-[11px] text-slate-500">
+                            Inspected: {formatDateTime(rfi.inspectedAt)}
+                          </p>
                           {rfi.atRiskReason && (
-                            <p className="rounded bg-orange-50 p-1.5 text-orange-900">
+                            <p className="rounded border border-orange-200 bg-orange-50 p-1.5 text-orange-900">
                               <strong>At-Risk:</strong> {rfi.atRiskReason}
                             </p>
                           )}
                           {rfi.rejectionReason && (
-                            <p className="rounded bg-red-50 p-1.5 text-red-900">
+                            <p className="rounded border border-red-200 bg-red-50 p-1.5 text-red-900">
                               <strong>Rejection:</strong> {rfi.rejectionReason}
                             </p>
                           )}
@@ -344,17 +353,19 @@ export default function ChainageStripViewPage() {
 
                   {selectedSeg.approvalDetails.length > 0 && (
                     <div className="space-y-2">
-                      <p className="font-bold uppercase tracking-wider text-slate-500">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         Approval Records
                       </p>
                       {selectedSeg.approvalDetails.map((a) => (
-                        <div key={a.id} className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2.5">
-                          <p className="font-semibold text-emerald-900">
-                            {a.status} — Approved by {a.approvedBy}
+                        <div key={a.id} className="rounded border border-emerald-300 bg-emerald-50/60 p-2.5">
+                          <p className="font-semibold text-emerald-950">
+                            {a.status} — {a.approvedBy}
                           </p>
-                          <p className="text-emerald-800">{formatDateTime(a.approvedAt)}</p>
+                          <p className="font-mono text-[11px] text-emerald-800">
+                            {formatDateTime(a.approvedAt)}
+                          </p>
                           {a.revocationReason && (
-                            <p className="mt-1 text-orange-800">
+                            <p className="mt-1 text-orange-900">
                               Revoked by {a.revokedBy}: {a.revocationReason}
                             </p>
                           )}
@@ -365,14 +376,14 @@ export default function ChainageStripViewPage() {
 
                   {selectedSeg.rejectionDetails.length > 0 && (
                     <div className="space-y-2">
-                      <p className="font-bold uppercase tracking-wider text-slate-500">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         Rejection Records
                       </p>
                       {selectedSeg.rejectionDetails.map((rej) => (
-                        <div key={rej.id} className="rounded-lg border border-red-200 bg-red-50/50 p-2.5">
-                          <p className="font-semibold text-red-900">{rej.reason}</p>
-                          <p className="text-red-700">
-                            By {rej.rejectedBy} on {formatDateTime(rej.rejectedAt)}
+                        <div key={rej.id} className="rounded border border-red-300 bg-red-50/60 p-2.5">
+                          <p className="font-semibold text-red-950">{rej.reason}</p>
+                          <p className="font-mono text-[11px] text-red-800">
+                            {rej.rejectedBy} • {formatDateTime(rej.rejectedAt)}
                           </p>
                         </div>
                       ))}

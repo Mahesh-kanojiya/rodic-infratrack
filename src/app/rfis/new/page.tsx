@@ -130,10 +130,12 @@ export default function CreateRFIPage() {
     >
       <div className="mx-auto max-w-3xl space-y-6">
         {serverError && (
-          <div className="flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+          <div className="flex items-start gap-3 rounded-md border border-red-300 border-l-4 border-l-red-600 bg-red-50 p-3.5 text-red-950">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
             <div>
-              <p className="text-sm font-bold">Server Validation Blocked Request</p>
+              <p className="text-xs font-bold uppercase tracking-wide">
+                Server Validation Blocked Request
+              </p>
               <p className="mt-1 font-mono text-xs text-red-800">{serverError}</p>
             </div>
           </div>

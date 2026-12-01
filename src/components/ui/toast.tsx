@@ -43,11 +43,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             className={cn(
-              "flex items-start gap-3 rounded-lg border bg-white p-4 shadow-lg transition-all",
-              t.variant === "success" && "border-emerald-200 bg-emerald-50/95 text-emerald-950",
-              t.variant === "error" && "border-red-200 bg-red-50/95 text-red-950",
-              t.variant === "warning" && "border-amber-200 bg-amber-50/95 text-amber-950",
-              t.variant === "info" && "border-blue-200 bg-blue-50/95 text-blue-950"
+              "flex items-start gap-3 rounded-md border border-l-4 bg-white p-3.5 shadow-lg transition-all",
+              t.variant === "success" && "border-slate-300 border-l-emerald-600 text-slate-900",
+              t.variant === "error" && "border-slate-300 border-l-red-600 text-slate-900",
+              t.variant === "warning" && "border-slate-300 border-l-amber-600 text-slate-900",
+              t.variant === "info" && "border-slate-300 border-l-blue-600 text-slate-900"
             )}
           >
             {t.variant === "success" && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />}
