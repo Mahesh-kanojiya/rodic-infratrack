@@ -1,0 +1,340 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  CONTRACTOR
+  ENGINEER
+  PROJECT_MANAGER
+}
+
+enum RFIStatus {
+  DRAFT
+  SUBMITTED
+  SCHEDULED
+  INSPECTED
+  APPROVED
+  REJECTED
+  PARTLY_APPROVED
+}
+
+enum ApprovalSegmentStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum InspectionOutcome {
+  PENDING
+  PASSED
+  FAILED
+  PARTIAL
+}
+
+enum NotificationType {
+  INFO
+  ACTION_REQUIRED
+  WARNING
+  SUCCESS
+  ERROR
+}
+
+model Company {
+  id          String              @id @default(cuid())
+  code        String              @unique
+  name        String
+  contactInfo String?
+  isActive    Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  users       User[]
+  rfis        RFI[]
+  assignments PackageAssignment[]
+}
+
+model User {
+  id                    String                @id @default(cuid())
+  email                 String                @unique
+  name                  String
+  passwordHash          String
+  role                  UserRole
+  isActive              Boolean               @default(true)
+  companyId             String?
+  company               Company?              @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  packageAssignments    PackageAssignment[]
+  createdRfis           RFI[]                 @relation("RFICreatedBy")
+  assignedRfis          RFI[]                 @relation("RFIAssignedEngineer")
+  inspections           Inspection[]          @relation("InspectionInspector")
+  approvedSegments      ApprovalSegment[]     @relation("SegmentApprovedBy")
+  revokedSegments       ApprovalSegment[]     @relation("SegmentRevokedBy")
+  rejectedSegments      RejectionSegment[]    @relation("SegmentRejectedBy")
+  statusChanges         RFIStatusHistory[]
+  monthlyPlans          MonthlyProgressPlan[]
+  auditLogs             AuditLog[]
+  notifications         Notification[]
+  createdRevisions      RFIRevision[]
+
+  @@index([role, isActive])
+  @@index([companyId])
+}
+
+model Package {
+  id            String                @id @default(cuid())
+  code          String                @unique
+  name          String
+  description   String?
+  startChainage Int                   // Integer metres, e.g. 0 for 0+000
+  endChainage   Int                   // Integer metres, e.g. 20000 for 20+000
+  isActive      Boolean               @default(true)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  assignments   PackageAssignment[]
+  rfis          RFI[]
+  approvals     ApprovalSegment[]
+  rejections    RejectionSegment[]
+  monthlyPlans  MonthlyProgressPlan[]
+
+  @@index([isActive])
+}
+
+model PackageAssignment {
+  id         String    @id @default(cuid())
+  packageId  String
+  package    Package   @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId  String?
+  company    Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  role       UserRole
+  assignedAt DateTime  @default(now())
+
+  @@unique([packageId, userId])
+  @@unique([packageId, companyId])
+  @@index([userId])
+  @@index([companyId])
+}
+
+model ConstructionLayer {
+  id           String                @id @default(cuid())
+  code         String                @unique
+  name         String                @unique
+  orderIndex   Int                   @unique
+  description  String?
+  isActive     Boolean               @default(true)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  rfis         RFI[]
+  approvals    ApprovalSegment[]
+  rejections   RejectionSegment[]
+  monthlyPlans MonthlyProgressPlan[]
+}
+
+model RFI {
+  id                 String             @id @default(cuid())
+  rfiNumber          String             @unique
+  sequenceNumber     Int
+  revisionNumber     Int                @default(0)
+  parentRfiId        String?
+  parentRfi          RFI?               @relation("RFIHierarchy", fields: [parentRfiId], references: [id], onDelete: SetNull)
+  childRevisions     RFI[]              @relation("RFIHierarchy")
+  rootRfiId          String?
+  packageId          String
+  package            Package            @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  layerId            String
+  layer              ConstructionLayer  @relation(fields: [layerId], references: [id], onDelete: Restrict)
+  companyId          String
+  company            Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdById        String
+  createdBy          User               @relation("RFICreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedEngineerId String?
+  assignedEngineer   User?              @relation("RFIAssignedEngineer", fields: [assignedEngineerId], references: [id], onDelete: SetNull)
+  startChainage      Int                // Integer metres
+  endChainage        Int                // Integer metres
+  workLocation       String?
+  description        String?
+  status             RFIStatus          @default(DRAFT)
+  isAtRisk           Boolean            @default(false)
+  atRiskReason       String?
+  rejectionReason    String?
+  version            Int                @default(1)
+  submittedAt        DateTime?
+  scheduledAt        DateTime?
+  inspectedAt        DateTime?
+  decidedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  statusHistory      RFIStatusHistory[]
+  inspections        Inspection[]
+  approvalSegments   ApprovalSegment[]
+  rejectionSegments  RejectionSegment[]
+  revisionsAsOrig    RFIRevision[]      @relation("RevisionOriginal")
+  revisionsAsParent  RFIRevision[]      @relation("RevisionParent")
+  revisionEntry      RFIRevision?       @relation("RevisionTarget")
+
+  @@index([packageId, layerId, status])
+  @@index([companyId, status])
+  @@index([assignedEngineerId, status])
+  @@index([rootRfiId])
+  @@index([submittedAt])
+  @@index([isAtRisk])
+}
+
+model RFIRevision {
+  id                    String   @id @default(cuid())
+  originalRfiId         String
+  originalRfi           RFI      @relation("RevisionOriginal", fields: [originalRfiId], references: [id], onDelete: Cascade)
+  parentRfiId           String
+  parentRfi             RFI      @relation("RevisionParent", fields: [parentRfiId], references: [id], onDelete: Cascade)
+  revisedRfiId          String   @unique
+  revisedRfi            RFI      @relation("RevisionTarget", fields: [revisedRfiId], references: [id], onDelete: Cascade)
+  revisionNumber        Int
+  rejectedStartChainage Int
+  rejectedEndChainage   Int
+  reason                String
+  createdById           String
+  createdBy             User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt             DateTime @default(now())
+
+  @@index([originalRfiId])
+  @@index([parentRfiId])
+}
+
+model RFIStatusHistory {
+  id          String     @id @default(cuid())
+  rfiId       String
+  rfi         RFI        @relation(fields: [rfiId], references: [id], onDelete: Cascade)
+  fromStatus  RFIStatus?
+  toStatus    RFIStatus
+  changedById String
+  changedBy   User       @relation(fields: [changedById], references: [id], onDelete: Restrict)
+  comment     String?
+  createdAt   DateTime   @default(now())
+
+  @@index([rfiId, createdAt])
+}
+
+model Inspection {
+  id               String             @id @default(cuid())
+  rfiId            String
+  rfi              RFI                @relation(fields: [rfiId], references: [id], onDelete: Cascade)
+  inspectorId      String
+  inspector        User               @relation("InspectionInspector", fields: [inspectorId], references: [id], onDelete: Restrict)
+  scheduledDate    DateTime
+  inspectedAt      DateTime?
+  notes            String?
+  outcome          InspectionOutcome  @default(PENDING)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  approvalSegments ApprovalSegment[]
+  rejectionSegments RejectionSegment[]
+
+  @@index([rfiId])
+  @@index([inspectorId, scheduledDate])
+}
+
+model ApprovalSegment {
+  id               String                @id @default(cuid())
+  rfiId            String
+  rfi              RFI                   @relation(fields: [rfiId], references: [id], onDelete: Cascade)
+  inspectionId     String?
+  inspection       Inspection?           @relation(fields: [inspectionId], references: [id], onDelete: SetNull)
+  packageId        String
+  package          Package               @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  layerId          String
+  layer            ConstructionLayer     @relation(fields: [layerId], references: [id], onDelete: Restrict)
+  startChainage    Int
+  endChainage      Int
+  status           ApprovalSegmentStatus @default(ACTIVE)
+  approvedById     String
+  approvedBy       User                  @relation("SegmentApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  approvedAt       DateTime              @default(now())
+  revokedById      String?
+  revokedBy        User?                 @relation("SegmentRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokedAt        DateTime?
+  revocationReason String?
+
+  @@index([packageId, layerId, status])
+  @@index([rfiId])
+  @@index([approvedAt])
+}
+
+model RejectionSegment {
+  id            String            @id @default(cuid())
+  rfiId         String
+  rfi           RFI               @relation(fields: [rfiId], references: [id], onDelete: Cascade)
+  inspectionId  String?
+  inspection    Inspection?       @relation(fields: [inspectionId], references: [id], onDelete: SetNull)
+  packageId     String
+  package       Package           @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  layerId       String
+  layer         ConstructionLayer @relation(fields: [layerId], references: [id], onDelete: Restrict)
+  startChainage Int
+  endChainage   Int
+  reason        String
+  rejectedById  String
+  rejectedBy    User              @relation("SegmentRejectedBy", fields: [rejectedById], references: [id], onDelete: Restrict)
+  rejectedAt    DateTime          @default(now())
+
+  @@index([packageId, layerId])
+  @@index([rfiId])
+}
+
+model MonthlyProgressPlan {
+  id          String            @id @default(cuid())
+  packageId   String
+  package     Package           @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  layerId     String
+  layer       ConstructionLayer @relation(fields: [layerId], references: [id], onDelete: Cascade)
+  month       String            // Format: YYYY-MM
+  plannedKm   Decimal           @db.Decimal(10, 3)
+  createdById String
+  createdBy   User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([packageId, layerId, month])
+  @@index([packageId, month])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userRole   String
+  userEmail  String?
+  entityType String
+  entityId   String
+  action     String
+  oldValue   Json?
+  newValue   Json?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  message    String
+  type       NotificationType @default(INFO)
+  entityType String?
+  entityId   String?
+  isRead     Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+}

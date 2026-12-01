@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rodic-infratrack-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rodic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rodic_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-rodic_infratrack}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rodic} -d ${POSTGRES_DB:-rodic_infratrack}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rodic-infratrack-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rodic}:${POSTGRES_PASSWORD:-rodic_pass}@postgres:5432/${POSTGRES_DB:-rodic_infratrack}?schema=public
+      SESSION_SECRET: ${SESSION_SECRET:-rodic-infratrack-docker-production-secret-2026}
+      NODE_ENV: production
+      ALLOW_INSECURE_COOKIE: "true"
+      ALLOW_DEMO_RESET: "true"
+
+volumes:
+  pgdata:
