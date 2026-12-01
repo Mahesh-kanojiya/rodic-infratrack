@@ -5,7 +5,7 @@ import {
   RFIStatus,
   UserRole,
 } from "@prisma/client";
-import { prisma, PrismaTx } from "@/lib/db";
+import { prisma, PrismaTx, runTx } from "@/lib/db";
 import {
   ConflictError,
   ForbiddenError,
@@ -87,7 +87,7 @@ export async function createRfi(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     if (input.submitImmediately) {
       await validateLayerDependencyAndOverlap(
         {
@@ -206,7 +206,7 @@ export async function updateDraftRfi(
   },
   actor: AuthenticatedUser
 ) {
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const existing = await tx.rFI.findUnique({
       where: { id: rfiId },
       include: { package: true, layer: true },
@@ -262,7 +262,7 @@ export async function updateDraftRfi(
 }
 
 export async function submitRfi(rfiId: string, actor: AuthenticatedUser) {
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const existing = await tx.rFI.findUnique({
       where: { id: rfiId },
       include: { package: true, layer: true, company: true },
@@ -349,7 +349,7 @@ export async function createRevisionRfi(
   },
   actor: AuthenticatedUser
 ) {
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const parent = await tx.rFI.findUnique({
       where: { id: parentRfiId },
       include: {

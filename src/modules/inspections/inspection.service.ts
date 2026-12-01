@@ -5,7 +5,7 @@ import {
   RFIStatus,
   UserRole,
 } from "@prisma/client";
-import { prisma, PrismaTx } from "@/lib/db";
+import { prisma, PrismaTx, runTx } from "@/lib/db";
 import {
   ConflictError,
   ForbiddenError,
@@ -88,7 +88,7 @@ export async function scheduleInspection(
   input: { scheduledDate: Date; notes?: string; expectedVersion?: number },
   actor: AuthenticatedUser
 ) {
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const locked = await lockAndVerifyRfi(tx, rfiId, input.expectedVersion);
     await assertPackageAccess(actor, locked.packageId);
 
@@ -177,7 +177,7 @@ export async function markRfiInspected(
   input: { notes?: string; expectedVersion?: number },
   actor: AuthenticatedUser
 ) {
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const locked = await lockAndVerifyRfi(tx, rfiId, input.expectedVersion);
     await assertPackageAccess(actor, locked.packageId);
 
@@ -268,7 +268,7 @@ export async function approveFullRfi(
   input: { notes?: string; expectedVersion?: number },
   actor: AuthenticatedUser
 ) {
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const locked = await lockAndVerifyRfi(tx, rfiId, input.expectedVersion);
     await assertPackageAccess(actor, locked.packageId);
 
@@ -402,7 +402,7 @@ export async function partialApproveRfi(
   },
   actor: AuthenticatedUser
 ) {
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const locked = await lockAndVerifyRfi(tx, rfiId, input.expectedVersion);
     await assertPackageAccess(actor, locked.packageId);
 
@@ -647,7 +647,7 @@ export async function rejectFullRfi(
     throw new ValidationError("A rejection reason is required.");
   }
 
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const locked = await lockAndVerifyRfi(tx, rfiId, input.expectedVersion);
     await assertPackageAccess(actor, locked.packageId);
 
@@ -766,7 +766,7 @@ export async function revokeApprovalSegment(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return runTx(async (tx) => {
     const segment = await tx.approvalSegment.findUnique({
       where: { id: segmentId },
       include: {

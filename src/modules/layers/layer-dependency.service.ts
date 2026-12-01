@@ -31,10 +31,44 @@ export async function validateLayerDependencyAndOverlap(
 ): Promise<void> {
   const db = tx ?? prisma;
 
-  const [pkg, layer] = await Promise.all([
-    db.package.findUnique({ where: { id: input.packageId } }),
-    db.constructionLayer.findUnique({ where: { id: input.layerId } }),
-  ]);
+  const [pkg, layer, openRfis, activeApprovedSameLayer, orderedLayers] =
+    await Promise.all([
+      db.package.findUnique({ where: { id: input.packageId } }),
+      db.constructionLayer.findUnique({ where: { id: input.layerId } }),
+      db.rFI.findMany({
+        where: {
+          packageId: input.packageId,
+          layerId: input.layerId,
+          status: { in: OPEN_RFI_STATUSES },
+          ...(input.excludeRfiId ? { id: { not: input.excludeRfiId } } : {}),
+        },
+        select: {
+          id: true,
+          rfiNumber: true,
+          status: true,
+          startChainage: true,
+          endChainage: true,
+        },
+      }),
+      db.approvalSegment.findMany({
+        where: {
+          packageId: input.packageId,
+          layerId: input.layerId,
+          status: ApprovalSegmentStatus.ACTIVE,
+          ...(input.excludeRfiId ? { rfiId: { not: input.excludeRfiId } } : {}),
+        },
+        select: {
+          id: true,
+          startChainage: true,
+          endChainage: true,
+          rfi: { select: { rfiNumber: true } },
+        },
+      }),
+      db.constructionLayer.findMany({
+        where: { isActive: true },
+        orderBy: { orderIndex: "asc" },
+      }),
+    ]);
 
   if (!pkg) throw new NotFoundError("Road package not found.");
   if (!layer || !layer.isActive) {
@@ -48,22 +82,6 @@ export async function validateLayerDependencyAndOverlap(
   );
 
   // 1. Prevent overlapping open RFIs on the same package & layer
-  const openRfis = await db.rFI.findMany({
-    where: {
-      packageId: input.packageId,
-      layerId: input.layerId,
-      status: { in: OPEN_RFI_STATUSES },
-      ...(input.excludeRfiId ? { id: { not: input.excludeRfiId } } : {}),
-    },
-    select: {
-      id: true,
-      rfiNumber: true,
-      status: true,
-      startChainage: true,
-      endChainage: true,
-    },
-  });
-
   const overlappingOpen = findOverlappingIntervals(
     targetInterval,
     openRfis.map((r) => ({
@@ -81,21 +99,6 @@ export async function validateLayerDependencyAndOverlap(
   }
 
   // 2. Prevent overlapping ACTIVE approved segments on the same package & layer
-  const activeApprovedSameLayer = await db.approvalSegment.findMany({
-    where: {
-      packageId: input.packageId,
-      layerId: input.layerId,
-      status: ApprovalSegmentStatus.ACTIVE,
-      ...(input.excludeRfiId ? { rfiId: { not: input.excludeRfiId } } : {}),
-    },
-    select: {
-      id: true,
-      startChainage: true,
-      endChainage: true,
-      rfi: { select: { rfiNumber: true } },
-    },
-  });
-
   const overlappingApproved = findOverlappingIntervals(
     targetInterval,
     activeApprovedSameLayer.map((s) => ({
@@ -113,10 +116,6 @@ export async function validateLayerDependencyAndOverlap(
   }
 
   // 3. Enforce immediately preceding layer continuous approved coverage
-  const orderedLayers = await db.constructionLayer.findMany({
-    where: { isActive: true },
-    orderBy: { orderIndex: "asc" },
-  });
 
   const currentIdx = orderedLayers.findIndex((l) => l.id === layer.id);
   if (currentIdx > 0) {

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
@@ -75,6 +76,31 @@ export function handleApiError(error: unknown): NextResponse {
       },
       { status: 422 }
     );
+  }
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2002") {
+      return NextResponse.json(
+        {
+          error: {
+            code: "CONFLICT",
+            message: "A record with this unique identifier already exists. Please refresh and try again.",
+          },
+        },
+        { status: 409 }
+      );
+    }
+    if (error.code === "P2028") {
+      return NextResponse.json(
+        {
+          error: {
+            code: "DATABASE_TIMEOUT",
+            message: "Database transaction timed out while connecting to PostgreSQL. Please retry.",
+          },
+        },
+        { status: 503 }
+      );
+    }
   }
 
   console.error("[API_UNHANDLED_ERROR]", error);

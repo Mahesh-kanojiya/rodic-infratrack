@@ -48,8 +48,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (pathname === "/login") {
+      setLoading(false);
+      return;
+    }
     refreshUser();
-  }, [refreshUser]);
+  }, [pathname, refreshUser]);
 
   useEffect(() => {
     if (!loading && !user && pathname !== "/login") {
