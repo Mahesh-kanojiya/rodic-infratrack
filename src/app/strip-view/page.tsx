@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Layers, ZoomIn, ZoomOut, X } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/auth/AuthContext";
+import { getCached, setCached } from "@/lib/client-cache";
 import { RFIStatusBadge } from "@/components/rfi/StatusBadge";
 import {
   Button,
@@ -98,7 +100,7 @@ const STATUS_LABEL: Record<StripStatus, string> = {
 };
 
 export default function ChainageStripViewPage() {
-  const [packages, setPackages] = useState<Array<{ id: string; code: string; name: string }>>([]);
+  const { packages, metadataLoaded } = useAuth();
   const [packageId, setPackageId] = useState("");
   const [strip, setStrip] = useState<StripResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -106,27 +108,42 @@ export default function ChainageStripViewPage() {
   const [zoomWindow, setZoomWindow] = useState<[number, number] | null>(null);
 
   useEffect(() => {
-    fetch("/api/packages")
-      .then((r) => r.json())
-      .then((d) => {
-        const list = d.packages ?? [];
-        setPackages(list);
-        if (list.length > 0) setPackageId(list[0].id);
-        else setLoading(false);
-      });
-  }, []);
+    if (!packageId && packages.length > 0) {
+      setPackageId(packages[0].id);
+    } else if (metadataLoaded && packages.length === 0) {
+      setLoading(false);
+    }
+  }, [packages, metadataLoaded, packageId]);
 
   useEffect(() => {
     if (!packageId) return;
-    setLoading(true);
+    let active = true;
+    const cacheKey = `strip:${packageId}`;
+    const cached = getCached<StripResponse>(cacheKey);
+    if (cached) {
+      setStrip(cached);
+      setZoomWindow([cached.package.startChainage, cached.package.endChainage]);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setSelectedSeg(null);
     fetch(`/api/strip-view?packageId=${packageId}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d: StripResponse) => {
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: StripResponse | null) => {
+        if (!active || !d?.package) return;
+        setCached(cacheKey, d);
         setStrip(d);
-        setZoomWindow([d.package.startChainage, d.package.endChainage]);
+        if (!cached) {
+          setZoomWindow([d.package.startChainage, d.package.endChainage]);
+        }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [packageId]);
 
   const viewStart = zoomWindow?.[0] ?? strip?.package.startChainage ?? 0;

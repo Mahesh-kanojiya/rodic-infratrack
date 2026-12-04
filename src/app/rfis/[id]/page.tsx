@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/auth/AuthContext";
+import { invalidateClientCache } from "@/lib/client-cache";
 import { RFIStatusBadge } from "@/components/rfi/StatusBadge";
 import {
   Button,
@@ -178,6 +179,7 @@ export default function RFIDetailPage() {
         toast({ title: "Action Blocked", description: msg, variant: "error" });
         return null;
       }
+      invalidateClientCache();
       toast({
         title: successMsg ?? "Updated",
         description: "Database state and audit trail updated.",

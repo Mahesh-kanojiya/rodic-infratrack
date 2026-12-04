@@ -18,9 +18,9 @@ export async function GET(request: Request) {
         : {}),
     };
 
-    const [packagesProgress, stuckReport, rfis, recentRfis] = await Promise.all([
-      getAllAccessiblePackagesProgress(actor),
-      getStuckStretchesReport(actor),
+    const [packagesProgress, stuckReport, rfis, recentRfis, atRiskCount] = await Promise.all([
+      getAllAccessiblePackagesProgress(actor, accessibleIds),
+      getStuckStretchesReport(actor, undefined, accessibleIds),
       prisma.rFI.groupBy({
         by: ["status"],
         where: rfiWhere,
@@ -35,6 +35,9 @@ export async function GET(request: Request) {
         },
         orderBy: { updatedAt: "desc" },
         take: 8,
+      }),
+      prisma.rFI.count({
+        where: { ...rfiWhere, isAtRisk: true },
       }),
     ]);
 
@@ -52,10 +55,6 @@ export async function GET(request: Request) {
       statusCounts[g.status] = g._count._all;
       totalRfis += g._count._all;
     }
-
-    const atRiskCount = await prisma.rFI.count({
-      where: { ...rfiWhere, isAtRisk: true },
-    });
 
     const pendingInspectionCount =
       statusCounts[RFIStatus.SUBMITTED] +

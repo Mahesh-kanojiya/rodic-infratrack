@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Layers, Plus, Route, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/auth/AuthContext";
+import { invalidateClientCache } from "@/lib/client-cache";
 import { RoleBadge } from "@/components/rfi/StatusBadge";
 import {
   Button,
@@ -87,6 +88,7 @@ export default function PackagesPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message ?? "Failed to create package");
+      invalidateClientCache();
       toast({ title: `Created ${data.package.code}`, variant: "success" });
       setCreateOpen(false);
       setCode("");
@@ -157,6 +159,7 @@ export default function PackagesPage() {
     });
     const data = await res.json();
     if (res.ok) {
+      invalidateClientCache();
       setLayers(data.layers);
       toast({ title: "Layer Order Updated", variant: "success" });
     } else {

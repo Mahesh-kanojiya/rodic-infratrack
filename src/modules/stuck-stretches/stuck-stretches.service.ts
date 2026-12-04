@@ -242,9 +242,13 @@ export function detectDelayedInspectionRfis(params: {
  */
 export async function getStuckStretchesReport(
   actor: AuthenticatedUser,
-  packageIdFilter?: string
+  packageIdFilter?: string,
+  precomputedAccessibleIds?: string[] | null
 ): Promise<StuckStretchesReport> {
-  const accessibleIds = await getAccessiblePackageIds(actor);
+  const accessibleIds =
+    precomputedAccessibleIds !== undefined
+      ? precomputedAccessibleIds
+      : await getAccessiblePackageIds(actor);
   const pkgWhere = {
     isActive: true,
     ...(accessibleIds !== null ? { id: { in: accessibleIds } } : {}),

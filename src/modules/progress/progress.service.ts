@@ -71,40 +71,31 @@ function intersectIntervalSets(
  * Strictly counts only ACTIVE approved segments whose underlying lower-layer chainage is also currently valid
  * (so Variant B revocations immediately invalidate affected upper-layer progress while keeping unaffected stretches intact).
  */
-export async function getPackageProgress(
-  packageId: string,
-  actor?: AuthenticatedUser
-): Promise<PackageProgressSummary> {
-  if (actor) {
-    await assertPackageAccess(actor, packageId);
-  }
-
-  const [pkg, layers, approvalSegments, rejectionSegments, rfis] = await Promise.all([
-    prisma.package.findUnique({ where: { id: packageId } }),
-    prisma.constructionLayer.findMany({
-      where: { isActive: true },
-      orderBy: { orderIndex: "asc" },
-    }),
-    prisma.approvalSegment.findMany({
-      where: { packageId },
-      include: { rfi: { select: { isAtRisk: true } } },
-    }),
-    prisma.rejectionSegment.findMany({ where: { packageId } }),
-    prisma.rFI.findMany({
-      where: { packageId },
-      select: {
-        id: true,
-        layerId: true,
-        status: true,
-        isAtRisk: true,
-        startChainage: true,
-        endChainage: true,
-      },
-    }),
-  ]);
-
-  if (!pkg) throw new NotFoundError("Road package not found.");
-
+function computePackageProgressSummary(params: {
+  pkg: { id: string; code: string; name: string; startChainage: number; endChainage: number };
+  layers: Array<{ id: string; code: string; name: string; orderIndex: number }>;
+  approvalSegments: Array<{
+    layerId: string;
+    startChainage: number;
+    endChainage: number;
+    status: ApprovalSegmentStatus;
+    rfi: { isAtRisk: boolean };
+  }>;
+  rejectionSegments: Array<{
+    layerId: string;
+    startChainage: number;
+    endChainage: number;
+  }>;
+  rfis: Array<{
+    id: string;
+    layerId: string;
+    status: RFIStatus;
+    isAtRisk: boolean;
+    startChainage: number;
+    endChainage: number;
+  }>;
+}): PackageProgressSummary {
+  const { pkg, layers, approvalSegments, rejectionSegments, rfis } = params;
   const totalMetres = Math.max(0, pkg.endChainage - pkg.startChainage);
   const totalPackageKm = roundKm(totalMetres);
 
@@ -119,13 +110,11 @@ export async function getPackageProgress(
       )
       .map((s) => ({ start: s.startChainage, end: s.endChainage }));
 
-    // For upper layers, enforce continuous valid lower-layer support (Variant B compliance)
     const validApprovedIntervals: ChainageInterval[] =
       prevValidCoverage === null
         ? mergeIntervals(activeNonAtRisk)
         : intersectIntervalSets(activeNonAtRisk, prevValidCoverage);
 
-    // Also compute any active approvals that became AT_RISK (or lost lower-layer support)
     const allActiveIntervals = mergeIntervals(
       layerApprovals
         .filter((s) => s.status === ApprovalSegmentStatus.ACTIVE)
@@ -155,7 +144,6 @@ export async function getPackageProgress(
         .map((r) => ({ start: r.startChainage, end: r.endChainage }))
     );
 
-    // Approved segments invalidated by lower-layer revocation are also at-risk
     const lostSupportIntervals = allActiveIntervals.flatMap((iv) =>
       findUncoveredGaps(iv, validApprovedIntervals)
     );
@@ -164,7 +152,6 @@ export async function getPackageProgress(
       ...lostSupportIntervals,
     ]);
 
-    // Rejected length excludes stretches later validly approved
     const rawRejected = rejectionSegments
       .filter((r) => r.layerId === layer.id)
       .map((r) => ({ start: r.startChainage, end: r.endChainage }));
@@ -222,20 +209,104 @@ export async function getPackageProgress(
   };
 }
 
-export async function getAllAccessiblePackagesProgress(
-  actor: AuthenticatedUser
-): Promise<PackageProgressSummary[]> {
-  const accessibleIds = await getAccessiblePackageIds(actor);
-  const packages = await prisma.package.findMany({
-    where: {
-      isActive: true,
-      ...(accessibleIds !== null ? { id: { in: accessibleIds } } : {}),
-    },
-    orderBy: { code: "asc" },
-    select: { id: true },
-  });
+export async function getPackageProgress(
+  packageId: string,
+  actor?: AuthenticatedUser
+): Promise<PackageProgressSummary> {
+  if (actor) {
+    await assertPackageAccess(actor, packageId);
+  }
 
-  return Promise.all(packages.map((p) => getPackageProgress(p.id)));
+  const [pkg, layers, approvalSegments, rejectionSegments, rfis] = await Promise.all([
+    prisma.package.findUnique({ where: { id: packageId } }),
+    prisma.constructionLayer.findMany({
+      where: { isActive: true },
+      orderBy: { orderIndex: "asc" },
+    }),
+    prisma.approvalSegment.findMany({
+      where: { packageId },
+      include: { rfi: { select: { isAtRisk: true } } },
+    }),
+    prisma.rejectionSegment.findMany({ where: { packageId } }),
+    prisma.rFI.findMany({
+      where: { packageId },
+      select: {
+        id: true,
+        layerId: true,
+        status: true,
+        isAtRisk: true,
+        startChainage: true,
+        endChainage: true,
+      },
+    }),
+  ]);
+
+  if (!pkg) throw new NotFoundError("Road package not found.");
+
+  return computePackageProgressSummary({
+    pkg,
+    layers,
+    approvalSegments,
+    rejectionSegments,
+    rfis,
+  });
+}
+
+export async function getAllAccessiblePackagesProgress(
+  actor: AuthenticatedUser,
+  precomputedAccessibleIds?: string[] | null
+): Promise<PackageProgressSummary[]> {
+  const accessibleIds =
+    precomputedAccessibleIds !== undefined
+      ? precomputedAccessibleIds
+      : await getAccessiblePackageIds(actor);
+
+  const pkgFilter =
+    accessibleIds !== null ? { in: accessibleIds } : undefined;
+
+  const [packages, layers, approvalSegments, rejectionSegments, rfis] =
+    await Promise.all([
+      prisma.package.findMany({
+        where: {
+          isActive: true,
+          ...(pkgFilter ? { id: pkgFilter } : {}),
+        },
+        orderBy: { code: "asc" },
+      }),
+      prisma.constructionLayer.findMany({
+        where: { isActive: true },
+        orderBy: { orderIndex: "asc" },
+      }),
+      prisma.approvalSegment.findMany({
+        where: pkgFilter ? { packageId: pkgFilter } : {},
+        include: { rfi: { select: { isAtRisk: true } } },
+      }),
+      prisma.rejectionSegment.findMany({
+        where: pkgFilter ? { packageId: pkgFilter } : {},
+      }),
+      prisma.rFI.findMany({
+        where: pkgFilter ? { packageId: pkgFilter } : {},
+        select: {
+          id: true,
+          packageId: true,
+          layerId: true,
+          status: true,
+          isAtRisk: true,
+          startChainage: true,
+          endChainage: true,
+        },
+      }),
+    ]);
+
+  return packages.map((pkg) =>
+    computePackageProgressSummary({
+      pkg,
+      layers,
+      approvalSegments: approvalSegments.filter((s) => s.packageId === pkg.id),
+      rejectionSegments: rejectionSegments.filter((r) => r.packageId === pkg.id),
+      rfis: rfis.filter((r) => r.packageId === pkg.id),
+    })
+  );
 }
 
 export type StripSegmentStatus =

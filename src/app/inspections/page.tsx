@@ -10,6 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { invalidateClientCache } from "@/lib/client-cache";
 import { RFIStatusBadge } from "@/components/rfi/StatusBadge";
 import {
   Button,
@@ -108,6 +109,7 @@ export default function InspectionWorkspacePage() {
         throw new Error(data.error?.message ?? "Operation failed");
       }
 
+      invalidateClientCache();
       toast({
         title: `Updated ${activeRfi.rfiNumber}`,
         description: "Inspection state persisted and audited.",

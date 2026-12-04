@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/auth/AuthContext";
 import {
   Button,
   Card,
@@ -16,6 +17,7 @@ import { formatDateTime } from "@/lib/utils";
 
 export default function NotificationsPage() {
   const { toast } = useToast();
+  const { refreshUnreadCount } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -38,13 +40,13 @@ export default function NotificationsPage() {
 
   async function markOneRead(id: string) {
     await fetch(`/api/notifications/${id}/read`, { method: "POST" });
-    await loadNotifications();
+    await Promise.all([loadNotifications(), refreshUnreadCount()]);
   }
 
   async function markAllRead() {
     await fetch("/api/notifications", { method: "PATCH" });
     toast({ title: "All notifications marked as read", variant: "success" });
-    await loadNotifications();
+    await Promise.all([loadNotifications(), refreshUnreadCount()]);
   }
 
   return (

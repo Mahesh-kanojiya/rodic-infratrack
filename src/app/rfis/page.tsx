@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FilePlus2, FileText, Search } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/auth/AuthContext";
+import { getCached, setCached } from "@/lib/client-cache";
 import { RFIStatusBadge } from "@/components/rfi/StatusBadge";
 import {
   Button,
@@ -40,11 +41,9 @@ interface RFIListItem {
 }
 
 export default function RFIListPage() {
-  const { user } = useAuth();
-  const [rfis, setRfis] = useState<RFIListItem[]>([]);
-  const [packages, setPackages] = useState<Array<{ id: string; code: string; name: string }>>([]);
-  const [layers, setLayers] = useState<Array<{ id: string; name: string }>>([]);
-  const [loading, setLoading] = useState(true);
+  const { user, packages, layers } = useAuth();
+  const [rfis, setRfis] = useState<RFIListItem[]>(() => getCached<RFIListItem[]>("rfis:") ?? []);
+  const [loading, setLoading] = useState(!getCached("rfis:"));
 
   const [packageId, setPackageId] = useState("");
   const [layerId, setLayerId] = useState("");
@@ -52,29 +51,28 @@ export default function RFIListPage() {
   const [atRiskOnly, setAtRiskOnly] = useState(false);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    Promise.all([
-      fetch("/api/packages").then((r) => r.json()),
-      fetch("/api/layers").then((r) => r.json()),
-    ]).then(([pkgRes, layerRes]) => {
-      setPackages(pkgRes.packages ?? []);
-      setLayers(layerRes.layers ?? []);
-    });
-  }, []);
-
   const loadRfis = useCallback(async () => {
-    setLoading(true);
     const params = new URLSearchParams();
     if (packageId) params.set("packageId", packageId);
     if (layerId) params.set("layerId", layerId);
     if (status) params.set("status", status);
     if (atRiskOnly) params.set("atRisk", "true");
     if (search.trim()) params.set("search", search.trim());
+    const cacheKey = `rfis:${params.toString()}`;
+    const cached = getCached<RFIListItem[]>(cacheKey);
+    if (cached) {
+      setRfis(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     try {
       const res = await fetch(`/api/rfis?${params.toString()}`, { cache: "no-store" });
       const data = await res.json();
-      setRfis(data.rfis ?? []);
+      const list = data.rfis ?? [];
+      setCached(cacheKey, list);
+      setRfis(list);
     } finally {
       setLoading(false);
     }

@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Info, Save, Send } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/auth/AuthContext";
+import { invalidateClientCache } from "@/lib/client-cache";
 import {
   Button,
   Card,
@@ -41,9 +43,8 @@ interface LayerOption {
 export default function CreateRFIPage() {
   const router = useRouter();
   const { toast } = useToast();
-
-  const [packages, setPackages] = useState<PackageOption[]>([]);
-  const [layers, setLayers] = useState<LayerOption[]>([]);
+  const { packages, layers: allLayers } = useAuth();
+  const layers = allLayers.filter((l) => l.isActive);
 
   const [packageId, setPackageId] = useState("");
   const [layerId, setLayerId] = useState("");
@@ -56,22 +57,14 @@ export default function CreateRFIPage() {
   const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([
-      fetch("/api/packages").then((r) => r.json()),
-      fetch("/api/layers").then((r) => r.json()),
-    ]).then(([pkgData, layerData]) => {
-      const pkgs: PackageOption[] = pkgData.packages ?? [];
-      const lyrs: LayerOption[] = (layerData.layers ?? []).filter(
-        (l: LayerOption) => l.isActive
-      );
-      setPackages(pkgs);
-      setLayers(lyrs);
-      if (pkgs.length > 0) setPackageId(pkgs[0].id);
-      const wmm = lyrs.find((l) => l.code === "WMM");
-      if (wmm) setLayerId(wmm.id);
-      else if (lyrs.length > 0) setLayerId(lyrs[0].id);
-    });
-  }, []);
+    if (!packageId && packages.length > 0) {
+      setPackageId(packages[0].id);
+    }
+    if (!layerId && layers.length > 0) {
+      const wmm = layers.find((l) => l.code === "WMM");
+      setLayerId(wmm ? wmm.id : layers[0].id);
+    }
+  }, [packages, layers, packageId, layerId]);
 
   const selectedPkg = packages.find((p) => p.id === packageId);
   const parsedStart = parseChainageClient(startChainage);
@@ -108,6 +101,7 @@ export default function CreateRFIPage() {
         return;
       }
 
+      invalidateClientCache();
       toast({
         title: submitImmediately
           ? `Submitted: ${data.rfi.rfiNumber}`

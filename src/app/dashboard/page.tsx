@@ -20,6 +20,7 @@ import {
 } from "recharts";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/auth/AuthContext";
+import { getCached, setCached } from "@/lib/client-cache";
 import { RFIStatusBadge } from "@/components/rfi/StatusBadge";
 import {
   Button,
@@ -74,20 +75,29 @@ interface DashboardData {
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [selectedPkgId, setSelectedPkgId] = useState<string>("");
+  const initialCached = getCached<DashboardData>("dashboard");
+  const [data, setData] = useState<DashboardData | null>(initialCached);
+  const [loading, setLoading] = useState(!initialCached);
+  const [selectedPkgId, setSelectedPkgId] = useState<string>(
+    initialCached?.packagesProgress?.[0]?.packageId ?? ""
+  );
 
   useEffect(() => {
+    let active = true;
     fetch("/api/dashboard", { cache: "no-store" })
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
+        if (!active || !d?.kpis) return;
+        setCached("dashboard", d);
         setData(d);
-        if (d.packagesProgress?.length > 0) {
-          setSelectedPkgId(d.packagesProgress[0].packageId);
-        }
+        setSelectedPkgId((prev) => prev || d.packagesProgress?.[0]?.packageId || "");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const selectedPkg = data?.packagesProgress.find((p) => p.packageId === selectedPkgId);

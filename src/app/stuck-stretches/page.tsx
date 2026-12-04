@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Clock, PauseCircle } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/auth/AuthContext";
+import { getCached, setCached } from "@/lib/client-cache";
 import {
   Card,
   CardContent,
@@ -54,24 +56,37 @@ interface StuckReport {
 }
 
 export default function StuckStretchesPage() {
-  const [packages, setPackages] = useState<Array<{ id: string; code: string; name: string }>>([]);
+  const { packages } = useAuth();
   const [packageId, setPackageId] = useState("");
-  const [report, setReport] = useState<StuckReport | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [report, setReport] = useState<StuckReport | null>(
+    () => getCached<StuckReport>("stuck:all")
+  );
+  const [loading, setLoading] = useState(!getCached("stuck:all"));
 
   useEffect(() => {
-    fetch("/api/packages")
-      .then((r) => r.json())
-      .then((d) => setPackages(d.packages ?? []));
-  }, []);
-
-  useEffect(() => {
-    setLoading(true);
+    let active = true;
+    const key = `stuck:${packageId || "all"}`;
+    const cached = getCached<StuckReport>(key);
+    if (cached) {
+      setReport(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     const qs = packageId ? `?packageId=${packageId}` : "";
     fetch(`/api/stuck-stretches${qs}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => setReport(d))
-      .finally(() => setLoading(false));
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d?.summary) return;
+        setCached(key, d);
+        setReport(d);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [packageId]);
 
   return (

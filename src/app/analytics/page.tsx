@@ -14,6 +14,8 @@ import {
   YAxis,
 } from "recharts";
 import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/auth/AuthContext";
+import { getCached, setCached } from "@/lib/client-cache";
 import {
   Card,
   CardContent,
@@ -48,38 +50,64 @@ interface AnalyticsData {
 }
 
 export default function ProgressAnalyticsPage() {
-  const [packages, setPackages] = useState<Array<{ id: string; code: string; name: string }>>([]);
-  const [layers, setLayers] = useState<Array<{ id: string; name: string }>>([]);
+  const { packages, layers, metadataLoaded } = useAuth();
   const [packageId, setPackageId] = useState("");
   const [layerId, setLayerId] = useState("");
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
-  const [allPackagesProgress, setAllPackagesProgress] = useState<any[]>([]);
+  const [allPackagesProgress, setAllPackagesProgress] = useState<any[]>(
+    () => getCached<any[]>("progress:all") ?? []
+  );
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      fetch("/api/packages").then((r) => r.json()),
-      fetch("/api/layers").then((r) => r.json()),
-      fetch("/api/progress").then((r) => r.json()),
-    ]).then(([pkgRes, layerRes, progRes]) => {
-      const list = pkgRes.packages ?? [];
-      setPackages(list);
-      setLayers(layerRes.layers ?? []);
-      setAllPackagesProgress(progRes.packages ?? []);
-      if (list.length > 0) setPackageId(list[0].id);
-      else setLoading(false);
-    });
+    if (!packageId && packages.length > 0) {
+      setPackageId(packages[0].id);
+    } else if (metadataLoaded && packages.length === 0) {
+      setLoading(false);
+    }
+  }, [packages, metadataLoaded, packageId]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/progress", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((progRes) => {
+        if (active && progRes?.packages) {
+          setCached("progress:all", progRes.packages);
+          setAllPackagesProgress(progRes.packages);
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!packageId) return;
-    setLoading(true);
+    let active = true;
+    const cacheKey = `analytics:${packageId}:${layerId || "all"}`;
+    const cached = getCached<AnalyticsData>(cacheKey);
+    if (cached) {
+      setAnalytics(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     const params = new URLSearchParams({ packageId });
     if (layerId) params.set("layerId", layerId);
     fetch(`/api/planning?${params.toString()}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => setAnalytics(d))
-      .finally(() => setLoading(false));
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d?.package) return;
+        setCached(cacheKey, d);
+        setAnalytics(d);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [packageId, layerId]);
 
   return (

@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CalendarRange, Save, Upload } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/auth/AuthContext";
+import { getCached, invalidateClientCache, setCached } from "@/lib/client-cache";
 import {
   Button,
   Card,
@@ -21,8 +23,7 @@ import { formatDateTime } from "@/lib/utils";
 
 export default function MonthlyPlanningPage() {
   const { toast } = useToast();
-  const [packages, setPackages] = useState<Array<{ id: string; code: string; name: string }>>([]);
-  const [layers, setLayers] = useState<Array<{ id: string; code: string; name: string; orderIndex: number }>>([]);
+  const { packages, layers, metadataLoaded } = useAuth();
   const [packageId, setPackageId] = useState("");
   const [plans, setPlans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,26 +35,26 @@ export default function MonthlyPlanningPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      fetch("/api/packages").then((r) => r.json()),
-      fetch("/api/layers").then((r) => r.json()),
-    ]).then(([pkgRes, layerRes]) => {
-      const pkgs = pkgRes.packages ?? [];
-      const lyrs = layerRes.layers ?? [];
-      setPackages(pkgs);
-      setLayers(lyrs);
-      if (pkgs.length > 0) setPackageId(pkgs[0].id);
-      if (lyrs.length > 0) setLayerId(lyrs[0].id);
-    });
-  }, []);
+    if (!packageId && packages.length > 0) setPackageId(packages[0].id);
+    if (!layerId && layers.length > 0) setLayerId(layers[0].id);
+    if (metadataLoaded && packages.length === 0) setLoading(false);
+  }, [packages, layers, metadataLoaded, packageId, layerId]);
 
   const loadPlans = useCallback(async () => {
     if (!packageId) return;
-    setLoading(true);
+    const cached = getCached<any[]>(`plans:${packageId}`);
+    if (cached) {
+      setPlans(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       const res = await fetch(`/api/planning?packageId=${packageId}`, { cache: "no-store" });
       const data = await res.json();
-      setPlans(data.plans ?? []);
+      const list = data.plans ?? [];
+      setCached(`plans:${packageId}`, list);
+      setPlans(list);
     } finally {
       setLoading(false);
     }
@@ -83,6 +84,7 @@ export default function MonthlyPlanningPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message ?? "Failed to save plan");
+      invalidateClientCache();
       toast({
         title: "Monthly Plan Saved",
         description: `Target updated for ${month}.`,

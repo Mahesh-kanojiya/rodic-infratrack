@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { invalidateClientCache } from "@/lib/client-cache";
 import { RoleType, useAuth } from "@/components/auth/AuthContext";
 import { RoleBadge } from "@/components/rfi/StatusBadge";
 import { Button, LoadingState, Modal } from "@/components/ui/primitives";
@@ -147,27 +148,14 @@ export function AppShell({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, unreadCount, refreshMetadata, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
-
-  useEffect(() => {
-    if (!user) return;
-    fetch("/api/notifications?unreadOnly=true")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data && typeof data.unreadCount === "number") {
-          setUnreadCount(data.unreadCount);
-        }
-      })
-      .catch(() => {});
-  }, [user, pathname]);
 
   if (loading || !user) {
     return (
@@ -188,6 +176,8 @@ export function AppShell({
       if (!res.ok) {
         throw new Error(data.error?.message ?? "Failed to reset demo dataset");
       }
+      invalidateClientCache();
+      await refreshMetadata();
       toast({
         title: "Demo Dataset Restored",
         description: "Rodic panel baseline data reset successfully.",

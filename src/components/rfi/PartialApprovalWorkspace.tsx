@@ -21,6 +21,7 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
+import { invalidateClientCache } from "@/lib/client-cache";
 import {
   formatChainageClient,
   formatChainageRangeClient,
@@ -148,6 +149,7 @@ export function PartialApprovalWorkspace({ rfi }: { rfi: PartialRfiTarget }) {
         return;
       }
 
+      invalidateClientCache();
       toast({
         title: `Partial Approval Recorded — ${rfi.rfiNumber}`,
         description: `Created revision ${data.createdRevisions.map((x: { rfiNumber: string }) => x.rfiNumber).join(", ")} for rejected portion.`,
